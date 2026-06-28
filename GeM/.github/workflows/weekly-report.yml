@@ -1,0 +1,49 @@
+name: Weekly Report
+
+# Generates and emails the weekly Excel/CSV report every Monday 08:00 IST
+# (02:30 UTC). The report is also uploaded as a workflow artifact.
+on:
+  schedule:
+    - cron: "30 2 * * 1"
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore tender database
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: gem-db-${{ github.run_id }}
+          restore-keys: |
+            gem-db-
+
+      - name: Generate and email weekly report
+        env:
+          DATABASE_URL: sqlite:///./data/gem.db
+          EMAIL_ENABLED: "true"
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFICATION_EMAIL: ${{ secrets.NOTIFICATION_EMAIL }}
+        run: python -m app.main report
+
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weekly-report
+          path: reports_output/
+          if-no-files-found: ignore

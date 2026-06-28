@@ -1,0 +1,40 @@
+# ---------------------------------------------------------------------------
+# Business / domain configuration for the GeM HVAC tender monitor.
+# Secrets (SMTP password, DB URL) live in the environment, NOT here.
+# ---------------------------------------------------------------------------
+
+notifications:
+  email:
+    recipient: shuklamanoj7425@gmail.com
+    # Send a notification per change-type. Set any to false to mute it.
+    on_new_tender: true
+    on_update: true
+    on_corrigendum: true
+    on_deadline_extension: true
+    on_value_change: true
+
+filters:
+  # Minimum weighted match score (0.0 - 1.0) for a tender to be considered HVAC.
+  min_match_score: 0.35
+  # Ignore tenders below this estimated value (INR). Set to 0 to disable.
+  min_tender_value: 100000
+  categories:
+    - hvac
+    - refrigeration
+    - air conditioning
+    - chillers
+    - cooling towers
+    - ventilation
+    - cold storage
+  locations:
+    - All India
+
+report:
+  # Day-of-week (0=Mon) and hour for the weekly report.
+  weekday: 0
+  hour: 8
+  output_dir: ./reports_output
+
+scheduler:
+  # How often (minutes) to run the tender sync job.
+  sync_interval_minutes: 30

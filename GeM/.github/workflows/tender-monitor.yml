@@ -1,0 +1,53 @@
+name: Tender Monitor
+
+# Runs a sync cycle every 30 minutes. The SQLite DB is persisted between runs
+# via actions/cache so change detection and notification de-duplication work.
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: tender-monitor
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore tender database
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: gem-db-${{ github.run_id }}
+          restore-keys: |
+            gem-db-
+
+      - name: Run tender sync
+        env:
+          DATABASE_URL: sqlite:///./data/gem.db
+          COLLECTOR_SOURCE: ${{ vars.COLLECTOR_SOURCE || 'gem' }}
+          EMAIL_ENABLED: "true"
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFICATION_EMAIL: ${{ secrets.NOTIFICATION_EMAIL }}
+        run: python -m app.main sync
+
+      - name: Persist tender database
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: gem-db-${{ github.run_id }}
